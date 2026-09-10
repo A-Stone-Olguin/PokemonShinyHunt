@@ -11,15 +11,21 @@ def main():
   # debugger.open()
   arduino = ArduinoController(ArduinoConnector("/dev/ttyACM0"))
   flip = True
+
   while True:
     arduino.press_start()
+
     time.sleep(.5)
     arduino.press_a()
+
     time.sleep(.5)
+
     if flip:
       arduino.stick_up()
     else:
       arduino.stick_release()
+    time.sleep(.5)
+
     flip = not flip
     
 

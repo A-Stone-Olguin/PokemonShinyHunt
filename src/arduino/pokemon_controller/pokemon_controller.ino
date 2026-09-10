@@ -14,15 +14,13 @@ const int START_PUSH_ANGLE = 45;
 const int STICK_REST_ANGLE = 90;
 const int STICK_PUSH_ANGLE = 45;
 
-const int A_REST_ANGLE = 90;
-const int A_PUSH_ANGLE = 45;
-
-bool aBusy = false;
-bool startBusy = false;
+const int A_REST_ANGLE = 45;
+const int A_PUSH_ANGLE = 90;
 
 
 void setup() {
   Serial.begin(115200);
+  Serial.setTimeout(50);
 
   startServo.attach(START_SERVO_PIN);
   stickServo.attach(STICK_SERVO_PIN);
@@ -75,36 +73,21 @@ void handleCommand(String command) {
 }
 
 void pressStart() {
-  if (startBusy) {
-    Serial.println("ERR PRESS_START_BUSY");
-    return;
-  }
-
-  startBusy = true;
   startServo.write(START_PUSH_ANGLE);
   delay(150);
   startServo.write(START_REST_ANGLE);
-  startBusy = false;
   Serial.println("OK PRESS_START");
 }
 
 void pressA() {
-  if (aBusy) {
-    Serial.println("ERR PRESS_A_BUSY");
-    return;
-  }
-
-  aBusy = true;
   aServo.write(A_PUSH_ANGLE);
   delay(150);
   aServo.write(A_REST_ANGLE);
-  aBusy = false;
   Serial.println("OK PRESS_A");
 }
 
 void stickUp() {
   int currentAngle = stickServo.read();
-  Serial.println(currentAngle);
 
   for (int angle = currentAngle; angle >= STICK_PUSH_ANGLE; angle--) {
     stickServo.write(angle);
