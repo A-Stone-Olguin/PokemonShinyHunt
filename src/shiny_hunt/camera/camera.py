@@ -1,6 +1,9 @@
 import cv2
 import json
 import numpy as np
+import threading
+import time
+from shiny_hunt.camera.fps import FPS
 
 class Camera:
 
@@ -17,22 +20,82 @@ class Camera:
       print(err_msg)
       raise Exception(err_msg)
 
+    # Latest camera frame
+    self.latest_frame = None
+    self.frame_lock = threading.Lock()
+
+    # Capture thread
+    self.running = False
+    self.capture_thread = None
+
+    # Track FPS
+    self.process_fps = FPS("Process")
+    self.capture_fps = FPS("Capture")
+
+
     self.load_calibration(calibration_file)
-    
+
+  def _capture_loop(self):
+    while self.running:
+      ret, frame = self.camera.read()
+
+      if not ret:
+        print("Could not read webcam")
+        continue
+
+      with self.frame_lock:
+        self.latest_frame = frame
+
+      self.capture_fps.compute()
+
+  def start(self):
+    if self.running:
+      return
+
+    self.running = True
+    self.capture_thread = threading.Thread(
+      target=self._capture_loop,
+      daemon=True,
+    )
+    self.capture_thread.start()
+
+  def stop(self):
+    self.running = False
+
+    if self.capture_thread is not None:
+      self.capture_thread.join()
+      self.capture_thread = None
+
+    self.camera.release()
+
+  def _process_frame_count(self):
+    self.process_frame_count +=1
+    elapsed = time.perf_counter() - self.process_fps_start
+    if elapsed >= 1.0:
+      self.process_fps = self.process_frame_count / elapsed
+      self.process_frame_count = 0
+      self.process_fps_start = time.perf_counter()
 
   def open(self):
+    self.start()
+
     while True:
       frame = self.get_game_frame()
 
       if frame is None:
         print("Could not read webcam")
-        break
+        time.sleep(0.1)
+        continue
+
+      self.process_fps.compute()
+      self.capture_fps.write(frame, (500, 25))
+      self.process_fps.write(frame, (500, 55))
 
       cv2.imshow(self.frame_name, frame)
 
       if cv2.waitKey(1) & 0xFF == ord("q"):
         break
-    self.camera.release()
+    self.stop()
     cv2.destroyAllWindows()
 
   def load_calibration(self, json_file):
@@ -139,11 +202,11 @@ class Camera:
       cv2.line(display, self.points[3], self.points[0], self.calibration_color, 2)
 
   def get_game_frame(self):
-    ret, frame = self.camera.read()
+    with self.frame_lock:
+      if self.latest_frame is None:
+        return None
 
-    if not ret:
-      print("Could not read webcam")
-      return
+      frame = self.latest_frame.copy()
 
     return cv2.warpPerspective(
       frame,
