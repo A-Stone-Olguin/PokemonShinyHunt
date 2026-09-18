@@ -28,7 +28,6 @@ class StateMachine:
     return self.state
 
   def determine_state(self, observations: dict[str, bool]) -> GameState:
-    print("Observations", observations)
     if self.state != GameState.OVERWORLD:
       if observations.get("profile", False) and observations.get("mystery_gift", False):
         return GameState.PROFILE_SELECT
@@ -60,7 +59,6 @@ class StateMachine:
     if self.state == GameState.RESETTING:
       if now - self.last_action_time >= 0.5:
         # Push A every half second
-        print("RESET: PUSH A, RELEASE")
         self.controller.stick_release()
         self.controller.press_a()
         self.last_action_time = now

@@ -9,13 +9,13 @@ const int STICK_SERVO_PIN = 10;
 const int A_SERVO_PIN = 11;
 
 const int START_REST_ANGLE = 90;
-const int START_PUSH_ANGLE = 45;
+const int START_PUSH_ANGLE = 65;
 
 const int STICK_REST_ANGLE = 90;
 const int STICK_PUSH_ANGLE = 45;
 
-const int A_REST_ANGLE = 45;
-const int A_PUSH_ANGLE = 90;
+const int A_REST_ANGLE = 135;
+const int A_PUSH_ANGLE = 118;
 
 
 void setup() {
@@ -73,15 +73,28 @@ void handleCommand(String command) {
 }
 
 void pressStart() {
-  startServo.write(START_PUSH_ANGLE);
-  delay(150);
+  // startServo.write(START_PUSH_ANGLE);
+  // delay(150);
+  // startServo.write(START_REST_ANGLE);
+
+
+  for (int angle = START_REST_ANGLE; angle >= START_PUSH_ANGLE; angle--) {
+    startServo.write(angle);
+    delay(10);
+  }
   startServo.write(START_REST_ANGLE);
   Serial.println("OK PRESS_START");
 }
 
 void pressA() {
-  aServo.write(A_PUSH_ANGLE);
-  delay(150);
+  // aServo.write(A_PUSH_ANGLE);
+  // delay(150);
+  // aServo.write(A_REST_ANGLE);
+
+  for (int angle = A_REST_ANGLE; angle >= A_PUSH_ANGLE; angle--) {
+    aServo.write(angle);
+    delay(10);
+  }
   aServo.write(A_REST_ANGLE);
   Serial.println("OK PRESS_A");
 }

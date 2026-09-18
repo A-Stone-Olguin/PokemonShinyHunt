@@ -6,27 +6,35 @@ import time
 def main():
   # camera = Camera("3DS", "./calibration.json")
   # camera.open()
-  # camera = Camera("3DS", "./calibration.json")
-  # debugger = DetectorDebugger(camera)
-  # debugger.open()
-  arduino = ArduinoController(ArduinoConnector("/dev/ttyACM0"))
-  flip = True
 
-  while True:
-    arduino.press_start()
 
-    time.sleep(.5)
-    arduino.press_a()
 
-    time.sleep(.5)
+  camera = Camera("3DS", "./calibration.json")
+  debugger = DetectorDebugger(camera)
+  debugger.open()
 
-    if flip:
-      arduino.stick_up()
-    else:
-      arduino.stick_release()
-    time.sleep(.5)
 
-    flip = not flip
+
+
+  
+  # arduino = ArduinoController(ArduinoConnector("/dev/ttyACM0"))
+  # flip = True
+
+  # while True:
+  #   arduino.press_start()
+
+  #   time.sleep(.5)
+  #   arduino.press_a()
+
+  #   time.sleep(.5)
+
+  #   if flip:
+  #     arduino.stick_up()
+  #   else:
+  #     arduino.stick_release()
+  #   time.sleep(.5)
+
+  #   flip = not flip
     
 
 
