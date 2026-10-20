@@ -21,8 +21,11 @@ class Camera:
       raise Exception(err_msg)
 
     self.camera.set(cv2.CAP_PROP_AUTOFOCUS, 0)
-    self.camera.set(cv2.CAP_PROP_FOCUS, 350)
-    # print("Focus:", self.camera.get(cv2.CAP_PROP_FOCUS))
+    self.camera.set(cv2.CAP_PROP_FOCUS, 318)
+    # Prevent automatic exposure from reducing the frame rate
+    # Requires setting the V4L2 control directly on Linux.
+    #   v4l2-ctl -d /dev/video0 --set-ctrl=exposure_dynamic_framerate=0
+    
     # Latest camera frame
     self.latest_frame = None
     self.frame_lock = threading.Lock()
@@ -64,6 +67,7 @@ class Camera:
 
   def stop(self):
     self.running = False
+    self.camera.set(cv2.CAP_PROP_AUTOFOCUS, 1)
 
     if self.capture_thread is not None:
       self.capture_thread.join()

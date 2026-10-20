@@ -61,8 +61,8 @@ class DetectorDebugger:
           )
 
       state = self.state_detector.detect()
-      print("Current state", state)
-      if state == GameState.RESETTING and state != prevState:
+      # print("Current state", state)
+      if state == GameState.PROFILE_SELECT and state != prevState:
         resetCounts+=1
       elif state == GameState.SHINY_FOUND:
         print(f"found shiny after {resetCounts} resets")

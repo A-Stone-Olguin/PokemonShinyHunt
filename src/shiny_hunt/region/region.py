@@ -11,7 +11,7 @@ class Region:
   width: int
   height: int
   color: tuple = tuple([0, 255, 0]) #green
-  threshold: int = 0.85
+  threshold: int = 0.80
   template: np.ndarray | None = field(default=None, repr=False) # The reference template
 
   def crop(self, frame: np.ndarray) -> np.ndarray:
@@ -61,7 +61,7 @@ class Region:
       cv2.TM_CCOEFF_NORMED,
     )
     score = result[0][0]
-    print("DEBUG:", "region", self.name, "score", score)
+    # print("DEBUG:", "region", self.name, "score", score)
     return score >= self.threshold
 
 class RegionManager:

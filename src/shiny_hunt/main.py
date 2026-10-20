@@ -11,9 +11,9 @@ def main():
 
   camera = Camera("3DS", "./calibration.json")
   camera.start()
-  camera.open()
-  # debugger = DetectorDebugger(camera)
-  # debugger.open()
+  # camera.open()
+  debugger = DetectorDebugger(camera)
+  debugger.open()
   camera.stop()
 
 

@@ -17,6 +17,7 @@ class StateMachine:
     self.controller = controller
     self.last_action_time = 0
     self.overworld_set = 0
+    self.reset_timer = 0
 
   def run(self, observations: dict[str, bool]):
     new_state = self.determine_state(observations)
@@ -28,54 +29,36 @@ class StateMachine:
     return self.state
 
   def determine_state(self, observations: dict[str, bool]) -> GameState:
-    if self.state != GameState.OVERWORLD:
-      if observations.get("profile", False) and observations.get("mystery_gift", False):
-        return GameState.PROFILE_SELECT
-    else:
-      # If we match the pokemon, that means it is a duplicate.
-      # If we fail to match that means either false positive
-      # Or shiny detected.
-      if observations.get("pokemon", True):
-        return GameState.POKEMON
+    # If we have been in a reset for over 2 minutes, we have found the shiny probably
+    if (time.monotonic() - self.reset_timer >= 120) and self.reset_timer != 0:
+      return GameState.SHINY_FOUND
+
+    if observations.get("profile", False) and observations.get("mystery_gift", False):
+      return GameState.PROFILE_SELECT
+
+    if self.state != GameState.PROFILE_SELECT and observations.get("pokemon", False):
+      return GameState.POKEMON
 
     return self.state
 
   def run_state_action(self):
     now = time.monotonic()
     if self.state == GameState.PROFILE_SELECT:
-      if now - self.last_action_time >= 0.5:
-        # Push A every half second
-        print("RESET: PUSH A")
+      if now - self.last_action_time >= 3:
+        print("PUSH A")
         self.controller.press_a()
         self.last_action_time = now
       return
-
-    if self.state == GameState.OVERWORLD:
-      if self.overworld_set == 0:
-        self.overworld_set = now
-      self.controller.stick_up()
-      return
-
-    if self.state == GameState.RESETTING:
-      if now - self.last_action_time >= 0.5:
-        # Push A every half second
-        self.controller.stick_release()
-        self.controller.press_a()
-        self.last_action_time = now
-      return
-
+    
     if self.state == GameState.POKEMON:
-      # If no match found after 50 seconds, we are done
-      if now - self.overworld_set >= 50:
-        self.state == GameState.SHINY_FOUND
-        print("FOUND SHINY!!!!")
-        return
-
-      # If we match
-      if now - self.last_action_time >= 0.5:
+      if now - self.last_action_time >= 3:
         print("FOUND MATCH, RESETTING")
-        self.overworld_set = 0
         self.controller.press_start()
         self.last_action_time = now
-        self.state == GameState.RESETTING
+        self.state = GameState.PROFILE_SELECT
+        self.reset_timer = now
+      return
+
+    if self.state == GameState.SHINY_FOUND:
+      print("WOOOHOOO SHINY FOUND!!!")
       return
