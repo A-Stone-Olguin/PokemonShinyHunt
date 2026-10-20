@@ -20,6 +20,9 @@ class Camera:
       print(err_msg)
       raise Exception(err_msg)
 
+    self.camera.set(cv2.CAP_PROP_AUTOFOCUS, 0)
+    self.camera.set(cv2.CAP_PROP_FOCUS, 350)
+    # print("Focus:", self.camera.get(cv2.CAP_PROP_FOCUS))
     # Latest camera frame
     self.latest_frame = None
     self.frame_lock = threading.Lock()
