@@ -11,7 +11,8 @@ class Region:
   width: int
   height: int
   color: tuple = tuple([0, 255, 0]) #green
-  threshold: int = 0.80
+  threshold: int = 0.90
+  color_threshold: int = 15 # Lower is more sensitive
   template: np.ndarray | None = field(default=None, repr=False) # The reference template
 
   def crop(self, frame: np.ndarray) -> np.ndarray:
@@ -62,7 +63,21 @@ class Region:
     )
     score = result[0][0]
     # print("DEBUG:", "region", self.name, "score", score)
-    return score >= self.threshold
+    # return score >= self.threshold
+    if score < self.threshold:
+      return False
+
+    color_difference = np.mean(
+      cv2.absdiff(current, self.template)
+    )
+
+    print(
+        f"Region: {self.name}, "
+        f"Correlation: {score:.3f}, "
+        f"Color difference: {color_difference:.2f}"
+    )
+
+    return color_difference < self.color_threshold
 
 class RegionManager:
   SAVED_PATH = "./config/regions.json"

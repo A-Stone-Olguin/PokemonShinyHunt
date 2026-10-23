@@ -62,11 +62,13 @@ class DetectorDebugger:
 
       state = self.state_detector.detect()
       # print("Current state", state)
-      if state == GameState.PROFILE_SELECT and state != prevState:
+      if state == GameState.RESETTING and state != prevState:
         resetCounts+=1
+        print(f"RESET #### {resetCounts}")
       elif state == GameState.SHINY_FOUND:
         print(f"found shiny after {resetCounts} resets")
         return
+      prevState = state
         
 
       key = cv2.waitKey(1) & 0xFF

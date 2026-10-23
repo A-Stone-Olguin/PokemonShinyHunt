@@ -9,13 +9,13 @@ const int STICK_SERVO_PIN = 10;
 const int A_SERVO_PIN = 9;
 
 const int START_REST_ANGLE = 90;
-const int START_PUSH_ANGLE = 50;
+const int START_PUSH_ANGLE = 47;
 
 const int STICK_REST_ANGLE = 90;
 const int STICK_PUSH_ANGLE = 45;
 
 const int A_REST_ANGLE = 90;
-const int A_PUSH_ANGLE = 50;
+const int A_PUSH_ANGLE = 47;
 
 
 void setup() {
