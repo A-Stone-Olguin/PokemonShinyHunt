@@ -35,7 +35,7 @@ class StateMachine:
 
   def determine_state(self, observations: dict[str, bool]) -> GameState:
     # If we have been in overworld for over a minute, we have found the shiny probably
-    if (time.monotonic() - self.overworld_set >= 60) and self.overworld_set != 0:
+    if self.state == GameState.OVERWORLD and time.monotonic() - self.overworld_set >= 60:
       return GameState.SHINY_FOUND
 
     if (
@@ -59,10 +59,7 @@ class StateMachine:
         print(logTime, "PUSH A")
         self.controller.press_a()
         self.last_action_time = now
-      return
-
-    if self.state == GameState.OVERWORLD:
-      self.overworld_set = now
+        self.overworld_set = now
       return
 
     if self.state == GameState.RESETTING:
