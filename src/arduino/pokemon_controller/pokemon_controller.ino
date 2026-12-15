@@ -9,7 +9,7 @@ const int STICK_SERVO_PIN = 10;
 const int A_SERVO_PIN = 9;
 
 const int START_REST_ANGLE = 90;
-const int START_PUSH_ANGLE = 43;
+const int START_PUSH_ANGLE = 42;
 
 const int STICK_REST_ANGLE = 90;
 const int STICK_PUSH_ANGLE = 40;

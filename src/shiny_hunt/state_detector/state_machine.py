@@ -24,7 +24,6 @@ class StateMachine:
     self.last_action_time = 0
     self.overworld_set = 0
     self.pokemon_crops = []
-    self.last_capture_time = 0
     self.region_manager = rm
 
   def run(self, observations: dict[str, bool], frame):
@@ -75,8 +74,7 @@ class StateMachine:
 
     if self.state == GameState.OVERWORLD:
       elapsed = now - self.overworld_set
-      if 10 <= elapsed <= 25 and now - self.last_capture_time >= 1:
-        self.last_capture_time = now
+      if 10 <= elapsed <= 15:
         region = self.region_manager.get("pokemon")
         if region is not None:
           self.pokemon_crops.append(region.crop(frame).copy())
@@ -118,7 +116,7 @@ class StateMachine:
       output_dir.mkdir(parents=True, exist_ok=True)
       for i, pokemon_crop in enumerate(self.pokemon_crops):
         cv2.imwrite(
-          str(output_dir / f"{i:02d}.png"),
+          str(output_dir / f"{i:03d}.png"),
           pokemon_crop
         )
       return
