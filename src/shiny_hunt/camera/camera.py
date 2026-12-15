@@ -10,18 +10,22 @@ class Camera:
   def __init__(self, frame_name, calibration_file):
     self.frame_name = frame_name
     self.points = []
-    self.width = 1080
-    self.height = 720
+    self.width = 800
+    self.height = 480
     self.calibration_color = (0, 255, 0) # Green
-    try: 
-      self.camera = cv2.VideoCapture(0)
+    try:
+      self.camera = cv2.VideoCapture(0, cv2.CAP_V4L2)
     except:
       err_msg = "Could not detect camera. Please ensure one is plugged in"
       print(err_msg)
       raise Exception(err_msg)
 
+    self.camera.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    self.camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    self.camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    self.camera.set(cv2.CAP_PROP_FPS, 30)
     self.camera.set(cv2.CAP_PROP_AUTOFOCUS, 0)
-    self.camera.set(cv2.CAP_PROP_FOCUS, 318)
+    self.camera.set(cv2.CAP_PROP_FOCUS, 344)
     # Prevent automatic exposure from reducing the frame rate
     # Requires setting the V4L2 control directly on Linux.
     #   v4l2-ctl -d /dev/video0 --set-ctrl=exposure_dynamic_framerate=0

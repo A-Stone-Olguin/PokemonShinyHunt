@@ -4,8 +4,8 @@ import numpy as np
 import cv2
 import json
 
-# Crops are shrunk before comparing: ~10x less work and less camera noise.
-SCALE = 0.25
+# Crops are shrunk before comparing: ~4x less work and less camera noise.
+SCALE = 0.5
 # Hue x saturation bins. Coarse enough to absorb camera color drift, fine
 # enough to separate a shiny palette from the normal one.
 HIST_BINS = [18, 8]
