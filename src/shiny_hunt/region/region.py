@@ -11,8 +11,8 @@ class Region:
   width: int
   height: int
   color: tuple = tuple([0, 255, 0]) #green
-  threshold: int = 0.90
-  color_threshold: int = 15 # Lower is more sensitive
+  threshold: int = 0.96
+  color_threshold: int = 6 # Lower is more sensitive
   template: np.ndarray | None = field(default=None, repr=False) # The reference template
 
   def crop(self, frame: np.ndarray) -> np.ndarray:
@@ -115,6 +115,8 @@ class RegionManager:
         "y": region.y,
         "width": region.width,
         "height": region.height,
+        "threshold": region.threshold,
+        "color_threshold": region.color_threshold,
       }
       for name, region in self.regions.items()
     }

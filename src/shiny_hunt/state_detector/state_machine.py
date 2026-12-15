@@ -41,7 +41,7 @@ class StateMachine:
     if (
         self.state in (GameState.UNKNOWN, GameState.RESETTING)
         and observations.get("profile", False)
-        and observations.get("mystery_gift", False)
+        # and observations.get("mystery_gift", False)
     ):
       return GameState.PROFILE_SELECT
 
@@ -52,10 +52,11 @@ class StateMachine:
 
   def run_state_action(self, frame):
     now = time.monotonic()
+    logTime = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     if self.state == GameState.PROFILE_SELECT:
       if now - self.last_action_time >= 3:
         self.state = GameState.OVERWORLD
-        print("PUSH A")
+        print(logTime, "PUSH A")
         self.controller.press_a()
         self.last_action_time = now
       return
@@ -66,7 +67,7 @@ class StateMachine:
 
     if self.state == GameState.RESETTING:
       if now - self.last_action_time >= 9:
-        print("RESET PUSH A")
+        print(logTime, "RESET PUSH A")
         self.controller.press_a()
         self.last_action_time = now
         # self.overworld_set = 0
@@ -74,7 +75,7 @@ class StateMachine:
 
     if self.state == GameState.POKEMON:
       if now - self.last_action_time >= 3:
-        print("FOUND MATCH, RESETTING")
+        print(logTime, "FOUND MATCH, RESETTING")
         self.state = GameState.RESETTING
         self.controller.press_start()
         self.last_action_time = now
