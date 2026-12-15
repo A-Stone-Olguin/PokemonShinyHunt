@@ -68,6 +68,9 @@ class DetectorDebugger:
       elif state == GameState.SHINY_FOUND:
         print(f"found shiny after {resetCounts} resets")
         return
+      elif state == GameState.STUCK:
+        print(f"stuck on profile select after {resetCounts} resets")
+        return
       prevState = state
         
 

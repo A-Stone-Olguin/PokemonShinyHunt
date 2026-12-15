@@ -14,6 +14,7 @@ class GameState(Enum):
   OVERWORLD = auto()
   POKEMON = auto()
   SHINY_FOUND = auto()
+  STUCK = auto()
 
 
 class StateMachine:
@@ -36,6 +37,13 @@ class StateMachine:
     return self.state
 
   def determine_state(self, observations: dict[str, bool]) -> GameState:
+    if (
+        self.state == GameState.OVERWORLD
+        and observations.get("profile", False)
+        and time.monotonic() - self.overworld_set >= 15
+    ):
+      return GameState.STUCK
+
     # If we have been in overworld for over a minute, we have found the shiny probably
     if self.state == GameState.OVERWORLD and time.monotonic() - self.overworld_set >= 60:
       return GameState.SHINY_FOUND
@@ -112,4 +120,8 @@ class StateMachine:
           str(output_dir / f"{i:02d}.png"),
           pokemon_crop
         )
+      return
+
+    if self.state == GameState.STUCK:
+      print(logTime, "STUCK ON PROFILE SELECT, PUSH A MISSED")
       return
