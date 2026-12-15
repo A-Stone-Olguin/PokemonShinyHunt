@@ -15,7 +15,7 @@ const int STICK_REST_ANGLE = 90;
 const int STICK_PUSH_ANGLE = 40;
 
 const int A_REST_ANGLE = 90;
-const int A_PUSH_ANGLE = 45;
+const int A_PUSH_ANGLE = 44;
 
 
 void setup() {
