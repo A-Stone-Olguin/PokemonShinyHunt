@@ -1,9 +1,12 @@
 from shiny_hunt.camera.camera import Camera
 from shiny_hunt.debug.detector_debugger import DetectorDebugger
 from shiny_hunt.controllers.arduino import ArduinoController, ArduinoConnector
+import cv2
 import time
 
 def main():
+  cv2.setNumThreads(1)
+
   # camera = Camera("3DS", "./calibration.json")
   # camera.open()
 
