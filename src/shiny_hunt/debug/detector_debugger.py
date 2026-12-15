@@ -88,6 +88,12 @@ class DetectorDebugger:
       elif key == ord("l"):
         self.regions.load()
         print("Regions loaded")
+      elif key == ord("a"):
+        self.state_detector.state_machine.controller.press_a()
+        print("Manual PUSH A")
+      elif key == ord("t"):
+        self.state_detector.state_machine.controller.press_start()
+        print("Manual PUSH START")
       elif key in range(ord("0"), ord("9")):
         index = key - ord("0")
 
@@ -129,7 +135,7 @@ class DetectorDebugger:
           print("Saved to", fname)
       elif key == ord("f"):
         fname = "./debug/full.png"
-        cv2.imwrite(fname)
+        cv2.imwrite(fname, frame)
         print("Saved ", fname)
     cv2.destroyAllWindows()
 
