@@ -1,7 +1,15 @@
+from collections import deque
 from dataclasses import dataclass, field
 import numpy as np
 import cv2
 import json
+
+# Crops are shrunk before comparing: ~10x less work and less camera noise.
+SCALE = 0.25
+# Hue x saturation bins. Coarse enough to absorb camera color drift, fine
+# enough to separate a shiny palette from the normal one.
+HIST_BINS = [18, 8]
+HIST_RANGES = [0, 180, 0, 256]
 
 @dataclass
 class Region:
@@ -11,9 +19,18 @@ class Region:
   width: int
   height: int
   color: tuple = tuple([0, 255, 0]) #green
-  threshold: int = 0.96
-  color_threshold: int = 6 # Lower is more sensitive
+  threshold: float = 0.0
+  hist_threshold: float = 0.22
+  quorum: int = 3
+  window: int = 5
   template: np.ndarray | None = field(default=None, repr=False) # The reference template
+  _small_template: np.ndarray | None = field(default=None, init=False, repr=False)
+  _template_hist: np.ndarray | None = field(default=None, init=False, repr=False)
+  _votes: deque = field(init=False, repr=False)
+
+  def __post_init__(self):
+    self._votes = deque(maxlen=self.window)
+    self.add_template(self.template)
 
   def crop(self, frame: np.ndarray) -> np.ndarray:
     return frame[
@@ -47,37 +64,43 @@ class Region:
         thickness,
       )
 
-  def add_template(self, template: np.ndarray):
+  def add_template(self, template: np.ndarray | None):
     self.template = template
+    self._votes.clear()
+    if template is None:
+      self._small_template = None
+      self._template_hist = None
+      return
+
+    self._small_template, self._template_hist = self._prepare(template)
+
+  def _prepare(self, image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    small = cv2.resize(image, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+    hist = cv2.calcHist([hsv], [0, 1], None, HIST_BINS, HIST_RANGES)
+    return small, hist
 
   def matches(self, frame: np.ndarray) -> bool:
     if self.template is None:
       return False
 
-    current = self.crop(frame)
+    small, hist = self._prepare(self.crop(frame))
+    distance = cv2.compareHist(self._template_hist, hist, cv2.HISTCMP_BHATTACHARYYA)
+    matched = distance <= self.hist_threshold
+    log = f"Region: {self.name}, Histogram distance: {distance:.3f}"
 
-    result = cv2.matchTemplate(
-      current,
-      self.template,
-      cv2.TM_CCOEFF_NORMED,
-    )
-    score = result[0][0]
-    # print("DEBUG:", "region", self.name, "score", score)
-    # return score >= self.threshold
-    if score < self.threshold:
-      return False
+    # Correlation is the expensive check, so only run it when needed.
+    if matched and self.threshold > 0:
+      score = cv2.matchTemplate(small, self._small_template, cv2.TM_CCOEFF_NORMED)[0][0]
+      matched = score >= self.threshold
+      log += f", Correlation: {score:.3f}"
 
-    color_difference = np.mean(
-      cv2.absdiff(current, self.template)
-    )
+    self._votes.append(matched)
+    votes = sum(self._votes)
+    if matched:
+      print(f"{log}, Votes: {votes}/{self.window}")
 
-    print(
-        f"Region: {self.name}, "
-        f"Correlation: {score:.3f}, "
-        f"Color difference: {color_difference:.2f}"
-    )
-
-    return color_difference < self.color_threshold
+    return votes >= self.quorum
 
 class RegionManager:
   SAVED_PATH = "./config/regions.json"
@@ -116,7 +139,9 @@ class RegionManager:
         "width": region.width,
         "height": region.height,
         "threshold": region.threshold,
-        "color_threshold": region.color_threshold,
+        "hist_threshold": region.hist_threshold,
+        "quorum": region.quorum,
+        "window": region.window,
       }
       for name, region in self.regions.items()
     }
