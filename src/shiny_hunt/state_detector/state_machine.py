@@ -22,6 +22,8 @@ class StateMachine:
     self.controller = controller
     self.last_action_time = 0
     self.overworld_set = 0
+    self.pokemon_crops = []
+    self.last_capture_time = 0
     self.region_manager = rm
 
   def run(self, observations: dict[str, bool], frame):
@@ -60,6 +62,15 @@ class StateMachine:
         self.controller.press_a()
         self.last_action_time = now
         self.overworld_set = now
+        self.pokemon_crops.clear()
+      return
+
+    if self.state == GameState.OVERWORLD:
+      elapsed = now - self.overworld_set
+      if 10 <= elapsed <= 25 and now - self.last_capture_time >= 1:
+        region = self.region_manager.get("pokemon")
+        self.pokemon_crops.append(region.crop(frame).copy())
+        self.last_capture_time = now
       return
 
     if self.state == GameState.RESETTING:
@@ -93,4 +104,12 @@ class StateMachine:
 
     if self.state == GameState.SHINY_FOUND:
       print("WOOOHOOO SHINY FOUND!!!")
+      timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+      output_dir = Path("./debug/shiny") / timestamp
+      output_dir.mkdir(parents=True, exist_ok=True)
+      for i, pokemon_crop in enumerate(self.pokemon_crops):
+        cv2.imwrite(
+          str(output_dir / f"{i:02d}.png"),
+          pokemon_crop
+        )
       return
