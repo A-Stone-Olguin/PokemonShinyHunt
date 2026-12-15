@@ -28,7 +28,9 @@ class Camera:
     
     # Latest camera frame
     self.latest_frame = None
-    self.frame_lock = threading.Lock()
+    self.frame_id = 0
+    self.last_read_id = 0
+    self.frame_ready = threading.Condition()
 
     # Capture thread
     self.running = False
@@ -49,8 +51,10 @@ class Camera:
         print("Could not read webcam")
         continue
 
-      with self.frame_lock:
+      with self.frame_ready:
         self.latest_frame = frame
+        self.frame_id += 1
+        self.frame_ready.notify_all()
 
       self.capture_fps.compute()
 
@@ -208,11 +212,12 @@ class Camera:
     if len(self.points) == 4:
       cv2.line(display, self.points[3], self.points[0], self.calibration_color, 2)
 
-  def get_game_frame(self):
-    with self.frame_lock:
-      if self.latest_frame is None:
+  def get_game_frame(self, timeout: float = 1.0):
+    with self.frame_ready:
+      if not self.frame_ready.wait_for(lambda: self.frame_id != self.last_read_id, timeout):
         return None
 
+      self.last_read_id = self.frame_id
       frame = self.latest_frame.copy()
 
     return cv2.warpPerspective(

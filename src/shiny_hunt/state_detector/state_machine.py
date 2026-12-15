@@ -76,9 +76,10 @@ class StateMachine:
     if self.state == GameState.OVERWORLD:
       elapsed = now - self.overworld_set
       if 10 <= elapsed <= 25 and now - self.last_capture_time >= 1:
-        region = self.region_manager.get("pokemon")
-        self.pokemon_crops.append(region.crop(frame).copy())
         self.last_capture_time = now
+        region = self.region_manager.get("pokemon")
+        if region is not None:
+          self.pokemon_crops.append(region.crop(frame).copy())
       return
 
     if self.state == GameState.RESETTING:

@@ -60,7 +60,7 @@ class DetectorDebugger:
             region.crop(frame),
           )
 
-      state = self.state_detector.detect()
+      state = self.state_detector.detect(frame)
       # print("Current state", state)
       if state == GameState.RESETTING and state != prevState:
         resetCounts+=1

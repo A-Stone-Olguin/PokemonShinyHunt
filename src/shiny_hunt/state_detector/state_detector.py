@@ -8,12 +8,7 @@ class StateDetector:
     self.region_manager = region_manager
     self.state_machine = StateMachine(ArduinoController(ArduinoConnector("/dev/ttyACM0")), region_manager)
 
-  def detect(self):
-    frame = self.camera.get_game_frame()
-    if frame is None:
-      print("failed to get frame")
-      return
-
+  def detect(self, frame):
     return self.state_machine.run(
       self.region_manager.detect(frame), frame
     )
