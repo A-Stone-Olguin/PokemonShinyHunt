@@ -1,6 +1,7 @@
 from shiny_hunt.camera.camera import Camera
 from shiny_hunt.debug.detector_debugger import DetectorDebugger
 from shiny_hunt.controllers.arduino import ArduinoController, ArduinoConnector
+from shiny_hunt.state_detector.wormhole import WormholeStateMachine
 import cv2
 import time
 
@@ -15,7 +16,8 @@ def main():
   camera = Camera("3DS", "./calibration.json")
   camera.start()
   # camera.open()
-  debugger = DetectorDebugger(camera)
+  state_machine = WormholeStateMachine(ArduinoController(ArduinoConnector("/dev/ttyACM0")))
+  debugger = DetectorDebugger(camera, state_machine)
   debugger.open()
   camera.stop()
 

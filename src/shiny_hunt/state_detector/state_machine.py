@@ -1,126 +1,64 @@
-from enum import Enum, auto
-import time
-from shiny_hunt.controllers.arduino import ArduinoController
-import cv2
+from abc import ABC, abstractmethod
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
+
+import cv2
+import numpy as np
+
+from shiny_hunt.controllers.controller import Controller
 from shiny_hunt.region.region import RegionManager
 
 
-class GameState(Enum):
-  UNKNOWN = auto()
-  RESETTING = auto()
-  PROFILE_SELECT = auto()
-  OVERWORLD = auto()
-  POKEMON = auto()
-  SHINY_FOUND = auto()
-  STUCK = auto()
+class StateMachine(ABC):
+  RESETS_DIR = Path("./debug/resets")
+  SHINY_DIR = Path("./debug/shiny")
 
-
-class StateMachine:
-  def __init__(self, controller: ArduinoController, rm: RegionManager):
-    self.state = GameState.UNKNOWN
+  def __init__(self, controller: Controller, initial_state: Enum):
     self.controller = controller
+    self.region_manager = RegionManager()
+    self.state = initial_state
     self.last_action_time = 0
-    self.overworld_set = 0
+    self.resets = 0
     self.pokemon_crops = []
-    self.region_manager = rm
+    self.finished = False
 
-  def run(self, observations: dict[str, bool], frame):
-    new_state = self.determine_state(observations)
-
-    if new_state != self.state:
-      self.state = new_state
-
+  def run(self, frame: np.ndarray) -> Enum:
+    self.state = self.determine_state(self.region_manager.detect(frame))
     self.run_state_action(frame)
     return self.state
 
-  def determine_state(self, observations: dict[str, bool]) -> GameState:
-    if (
-        self.state == GameState.OVERWORLD
-        and observations.get("profile", False)
-        and time.monotonic() - self.overworld_set >= 15
-    ):
-      return GameState.STUCK
+  @abstractmethod
+  def determine_state(self, observations: dict[str, bool]) -> Enum:
+    ...
 
-    # If we have been in overworld for over a minute, we have found the shiny probably
-    if self.state == GameState.OVERWORLD and time.monotonic() - self.overworld_set >= 60:
-      return GameState.SHINY_FOUND
+  @abstractmethod
+  def run_state_action(self, frame: np.ndarray):
+    ...
 
-    if (
-        self.state in (GameState.UNKNOWN, GameState.RESETTING)
-        and observations.get("profile", False)
-        # and observations.get("mystery_gift", False)
-    ):
-      return GameState.PROFILE_SELECT
+  def capture_pokemon(self, frame: np.ndarray):
+    region = self.region_manager.get("pokemon")
+    if region is not None:
+      self.pokemon_crops.append(region.crop(frame).copy())
 
-    if self.state == GameState.OVERWORLD and observations.get("pokemon", False):
-      return GameState.POKEMON
-
-    return self.state
-
-  def run_state_action(self, frame):
-    now = time.monotonic()
-    logTime = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    if self.state == GameState.PROFILE_SELECT:
-      if now - self.last_action_time >= 3:
-        self.state = GameState.OVERWORLD
-        print(logTime, "PUSH A")
-        self.controller.press_a()
-        self.last_action_time = now
-        self.overworld_set = now
-        self.pokemon_crops.clear()
+  def on_reset(self, frame: np.ndarray):
+    self.resets += 1
+    print(f"RESET #### {self.resets}")
+    region = self.region_manager.get("pokemon")
+    if region is None:
       return
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    cv2.imwrite(str(self.RESETS_DIR / f"{timestamp}.png"), region.crop(frame))
 
-    if self.state == GameState.OVERWORLD:
-      elapsed = now - self.overworld_set
-      if 10 <= elapsed <= 15:
-        region = self.region_manager.get("pokemon")
-        if region is not None:
-          self.pokemon_crops.append(region.crop(frame).copy())
-      return
+  def on_shiny(self):
+    print(f"WOOOHOOO SHINY FOUND after {self.resets} resets!!!")
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    output_dir = self.SHINY_DIR / timestamp
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for i, pokemon_crop in enumerate(self.pokemon_crops):
+      cv2.imwrite(str(output_dir / f"{i:03d}.png"), pokemon_crop)
+    self.finished = True
 
-    if self.state == GameState.RESETTING:
-      if now - self.last_action_time >= 9:
-        print(logTime, "RESET PUSH A")
-        self.controller.press_a()
-        self.last_action_time = now
-        # self.overworld_set = 0
-      return
-
-    if self.state == GameState.POKEMON:
-      if now - self.last_action_time >= 3:
-        print(logTime, "FOUND MATCH, RESETTING")
-        self.state = GameState.RESETTING
-        self.controller.press_start()
-        self.last_action_time = now
-
-
-        # Save the frame before resetting
-        region = self.region_manager.get("pokemon")
-        crop = region.crop(frame)
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        output_dir = Path("./debug/resets")
-
-        cv2.imwrite(
-          str(output_dir / f"{timestamp}.png"),
-          crop
-        )
-
-      return
-
-    if self.state == GameState.SHINY_FOUND:
-      print("WOOOHOOO SHINY FOUND!!!")
-      timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-      output_dir = Path("./debug/shiny") / timestamp
-      output_dir.mkdir(parents=True, exist_ok=True)
-      for i, pokemon_crop in enumerate(self.pokemon_crops):
-        cv2.imwrite(
-          str(output_dir / f"{i:03d}.png"),
-          pokemon_crop
-        )
-      return
-
-    if self.state == GameState.STUCK:
-      print(logTime, "STUCK ON PROFILE SELECT, PUSH A MISSED")
-      return
+  def on_stuck(self, reason: str):
+    print(f"{reason} after {self.resets} resets")
+    self.finished = True

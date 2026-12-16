@@ -1,28 +1,22 @@
 import cv2
 
 from shiny_hunt.camera.camera import Camera
-from shiny_hunt.region.region import Region, RegionManager
-from shiny_hunt.state_detector.state_detector import StateDetector
-from shiny_hunt.state_detector.state_machine import GameState
+from shiny_hunt.region.region import Region
+from shiny_hunt.state_detector.state_machine import StateMachine
 
 class DetectorDebugger:
   WINDOW_NAME = "Pokemon shiny hunt - Debugger"
 
-  def __init__(self, camera: Camera):
+  def __init__(self, camera: Camera, state_machine: StateMachine):
     self.camera = camera
-    self.regions = RegionManager()
+    self.state_machine = state_machine
+    self.regions = state_machine.region_manager
     self.show_regions = True
-    self.selected_region: str | None = None
     self.selected_region: str | None = None
     self.region_window: str | None = None
 
-    # Debug
-    self.state_detector = StateDetector(camera, self.regions)
-
   def open(self):
     cv2.namedWindow(self.WINDOW_NAME)
-    resetCounts = 0
-    prevState = GameState.UNKNOWN
     while True:
       frame = self.camera.get_game_frame()
 
@@ -60,19 +54,9 @@ class DetectorDebugger:
             region.crop(frame),
           )
 
-      state = self.state_detector.detect(frame)
-      # print("Current state", state)
-      if state == GameState.RESETTING and state != prevState:
-        resetCounts+=1
-        print(f"RESET #### {resetCounts}")
-      elif state == GameState.SHINY_FOUND:
-        print(f"found shiny after {resetCounts} resets")
+      self.state_machine.run(frame)
+      if self.state_machine.finished:
         return
-      elif state == GameState.STUCK:
-        print(f"stuck on profile select after {resetCounts} resets")
-        return
-      prevState = state
-        
 
       key = cv2.waitKey(1) & 0xFF
 
@@ -89,10 +73,10 @@ class DetectorDebugger:
         self.regions.load()
         print("Regions loaded")
       elif key == ord("a"):
-        self.state_detector.state_machine.controller.press_a()
+        self.state_machine.controller.press_a()
         print("Manual PUSH A")
       elif key == ord("t"):
-        self.state_detector.state_machine.controller.press_start()
+        self.state_machine.controller.press_start()
         print("Manual PUSH START")
       elif key in range(ord("0"), ord("9")):
         index = key - ord("0")
