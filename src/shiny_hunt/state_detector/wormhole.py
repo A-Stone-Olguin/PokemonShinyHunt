@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum, auto
+from pathlib import Path
 import time
 
 import numpy as np
@@ -19,6 +20,9 @@ class WormholeState(Enum):
 
 
 class WormholeStateMachine(StateMachine):
+  REGIONS_PATH = Path("./config/wormhole.json")
+  TEMPLATE_DIR = Path("./debug/wormhole")
+
   def __init__(self, controller: Controller):
     super().__init__(controller, WormholeState.UNKNOWN)
     self.overworld_set = 0

@@ -1,5 +1,6 @@
 from collections import deque
 from dataclasses import dataclass, field
+from pathlib import Path
 import numpy as np
 import cv2
 import json
@@ -103,8 +104,9 @@ class Region:
     return votes >= self.quorum
 
 class RegionManager:
-  SAVED_PATH = "./config/regions.json"
-  def __init__(self):
+  def __init__(self, config_path: Path, template_dir: Path):
+    self.config_path = config_path
+    self.template_dir = template_dir
     self.regions: dict[str, Region] = {}
 
   def add(self, region: Region):
@@ -145,16 +147,16 @@ class RegionManager:
       }
       for name, region in self.regions.items()
     }
-    with open(self.SAVED_PATH, "w") as f:
+    with open(self.config_path, "w") as f:
       json.dump(data, f, indent=2)
 
   def load(self):
-    with open(self.SAVED_PATH, "r") as f:
+    with open(self.config_path, "r") as f:
       data = json.load(f)
 
     for name, values in data.items():
       try:
-        template = cv2.imread(f"./debug/{name}.png", cv2.IMREAD_COLOR)
+        template = cv2.imread(str(self.template_dir / f"{name}.png"), cv2.IMREAD_COLOR)
       except:
         template = None
       self.add(

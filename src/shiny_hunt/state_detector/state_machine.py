@@ -13,10 +13,12 @@ from shiny_hunt.region.region import RegionManager
 class StateMachine(ABC):
   RESETS_DIR = Path("./debug/resets")
   SHINY_DIR = Path("./debug/shiny")
+  REGIONS_PATH: Path
+  TEMPLATE_DIR: Path
 
   def __init__(self, controller: Controller, initial_state: Enum):
     self.controller = controller
-    self.region_manager = RegionManager()
+    self.region_manager = RegionManager(self.REGIONS_PATH, self.TEMPLATE_DIR)
     self.state = initial_state
     self.last_action_time = 0
     self.resets = 0

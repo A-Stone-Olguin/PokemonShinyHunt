@@ -110,7 +110,8 @@ class DetectorDebugger:
           average_color = crop.mean(axis=(0, 1))
           print(f"Average BGR: {average_color.astype(int)}")
 
-          fname = f"./debug/{region.name}.png"
+          self.regions.template_dir.mkdir(parents=True, exist_ok=True)
+          fname = str(self.regions.template_dir / f"{region.name}.png")
           cv2.imwrite(
             fname,
             crop
